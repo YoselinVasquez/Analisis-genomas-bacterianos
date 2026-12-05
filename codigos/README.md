@@ -2,9 +2,13 @@
 ```r
 # Se recomienda crear un ambiente nuevo dentro de conda, para cada programa instalado.
 
-# Ver calidad de datos con nanoplot
+# Ver calidad de datos con nanoplot: para ver calidad de lecturas con la que se està iniciando. (opcional)
 ## Instalar Nanoplot
 conda install -c conda-forge -c bioconda nanoplot
+
+# Quitar adaptadores
+## Istalar porechop_abi:De 
+conda install -c conda-forge bioconda::porechop_abi
 
 # Filtrado de datos con nanofilt
 ## Insatalar Nanofilt
@@ -14,7 +18,7 @@ conda install -c bioconda nanofilt
 ## Insatalar Flye
 conda install -c bioconda flye
 
-# Polishing de datos con minimap2 y racon.
+# Polishing de datos con minimap2 y racon: si el basecalling fue FAST (si fue HAC o SUP pasar a medaka).
 ## Instalar Minimap2
 conda install -c bioconda minimap2
 
@@ -32,54 +36,75 @@ conda install -c bioconda samtools==1.11
 conda install -c conda-forge –c bioconda medaka
 
 ```
-# 2. Basecalling
+# 2. Porechop_abi
 ```r
-# 
+# Crear directorio de resultados porechop y trabajar todas las muestras.
+mkdir -p resultados_porechop
+
+for i in 32 34 35 36 37 38 39
+do
+    porechop_abi \
+        -i barcode${i}_total.fastq.gz \
+        -o resultados_porechop/barcode${i}_limpio.fastq.gz \
+        --threads 20
+done
 
 ```
 # 3. Ensamblaje Nanopore
 ```r
-# Crear directorio "lecturas_nanopore".
-mkdir lecturas_nanopore ;
-cd_lecturas_nanopore ;
-
-# Pegar los archivos fastq.gz que salieron del secuenciador.
-# Inspeccionar las longitudes de los reads.
-zcat SRR17110067.fastq.gz | grep -n "length" | cut -f2 -d'=' | sort -r -n | uniq | head -n 20
-zcat SRR17110070.fastq.gz | grep -n "length" | cut -f2 -d'=' | sort -r -n | uniq | head -n 20
-
-# Ver calidad de datos: nanoplot
-NanoPlot -t 5 -o SRR17110067_QC --fastq SRR17110067.fastq.gz
-NanoPlot -t 5 -o SRR17110070_QC --fastq SRR17110070.fastq.gz
-
 # Filtrar datos: nanofilt
-gunzip -c SRR17110067.fastq.gz | NanoFilt --logfile nanofilt.log -l 500 -q 10 | gzip > SRR17110067.trim.fastq.gz ;
-gunzip -c SRR17110070.fastq.gz | NanoFilt --logfile nanofilt.log -l 500 -q 10 | gzip > SRR17110070.trim.fastq.gz ;
-ls -lh ;
+mkdir -p filtrado
+
+for i in 32 34 35 36 37 38 39
+do
+    gunzip -c resultados_porechop/barcode${i}_limpio.fastq.gz | \
+    NanoFilt \
+        --logfile nanofilt_barcode${i}.log \
+        -l 500 \
+        -q 10 | \
+    gzip > filtrado/barcode${i}_filtrado.fastq.gz
+done
+
+ls -lh filtrado/
+
+
 
 # Ensamblado de lecturas: flye
-flye -o SRR17110067.genoma --nano-raw SRR17110067.trim.fastq.gz --threads 5 ;
-flye -o SRR17110070.genoma --nano-raw SRR17110070.trim.fastq.gz --threads 5 ;
-ls -lh ;
+mkdir -p ensamblajes
 
-# Polishing: minimap2 + racon
-minimap2 -x ava-ont -t 5 SRR17110067.genoma/assembly.fasta SRR17110067.trim.fastq.gz > overlaps1.paf ;
-racon -t 5 SRR17110067.trim.fastq.gz overlaps1.paf SRR17110067.genoma/assembly.fasta > SRR17110067.racon1.fasta ;
+for i in 32 34 35 36 37 38 39
+do
+    flye \
+        --nano-hp filtrado/barcode${i}_filtrado.fastq.gz \
+        --out-dir ensamblajes/barcode${i}_flye \
+        --threads 35 \
+        --plasmids
+done
 
-minimap2 -x ava-ont -t 5 SRR17110070.genoma/assembly.fasta SRR17110070.trim.fastq.gz > overlaps2.paf ;
-racon -t 5 SRR17110070.trim.fastq.gz overlaps2.paf SRR17110070.genoma/assembly.fasta > SRR17110070.racon1.fasta ;
-
-minimap2 -x ava-ont -t 5 SRR17110067.racon1.fasta SRR17110067.trim.fastq.gz > overlaps3.paf ;
-racon -t 5 SRR17110067.trim.fastq.gz overlaps3.paf SRR17110067.racon1.fasta > SRR17110067.racon2.fasta ;
-
-minimap2 -x ava-ont -t 5 SRR17110070.racon1.fasta SRR17110070.trim.fastq.gz > overlaps4.paf ;
-racon -t 5 SRR17110070.trim.fastq.gz overlaps4.paf SRR17110070.racon1.fasta > SRR17110070.racon2.fasta ;
 
 # Generar secuencias consenso: medaka
-medaka_consensus -i SRR17110070.trim.fastq.gz -d SRR17110070.racon2.fasta -o medaka_SRR17110070 -t 5 ;
-medaka_consensus -i SRR17110067.trim.fastq.gz -d SRR17110067.racon2.fasta -o medaka_SRR17110067 -t 5 ;
+mkdir -p consensos
+
+for i in 32 34 35 36 37 38 39
+do
+    medaka_consensus \
+        -i filtrado/barcode${i}_filtrado.fastq.gz \
+        -d ensamblajes/barcode${i}_flye/assembly.fasta \
+        -o consensos/barcode${i}_medaka \
+        -t 35 \
+        -m MODELO_MEDAKA
+done
+
 
 # Evaluar calidad del emsamblado: QUAST
-quast.py -o quast_SRR17110067 -m 0 medaka_SRR17110067/consensus.fasta
-quast.py -o quast_SRR17110070 -m 0 medaka_SRR17110070/consensus.fasta
+mkdir -p evaluacion
+
+for i in 32 34 35 36 37 38 39
+do
+    quast.py \
+        consensos/barcode${i}_medaka/consensus.fasta \
+        -o evaluacion/barcode${i}_quast \
+        -t 20
+done
+
 ```
