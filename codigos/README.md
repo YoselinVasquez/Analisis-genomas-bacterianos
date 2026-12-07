@@ -96,7 +96,7 @@ do
     quast.py \
         consensos/barcode${i}_medaka/consensus.fasta \
         -o evaluacion/barcode${i}_quast \
-        -t 20
+        -t 30
 done
 
 ```
