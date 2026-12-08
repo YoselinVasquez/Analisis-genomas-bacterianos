@@ -98,14 +98,24 @@ done
 
 
 # Evaluar calidad del emsamblado: QUAST
-mkdir -p evaluacion
+mkdir -p quast
 
 for i in 32 34 35 36 37 38 39
 do
+    echo "Evaluando barcode${i}..."
+
     quast.py \
-        consensos/barcode${i}_medaka/consensus.fasta \
-        -o evaluacion/barcode${i}_quast \
+        medaka/barcode${i}_medaka/consensus.fasta \
+        -o Quast/barcode${i}_quast \
         -t 30
+
+    if [ $? -ne 0 ]; then
+        echo "ERROR: barcode${i}"
+        break
+    fi
+
+    echo "barcode${i} evaluado correctamente."
 done
+
 
 ```
