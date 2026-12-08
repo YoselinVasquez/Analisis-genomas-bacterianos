@@ -27,6 +27,9 @@ pip install pyabpoa
 ## Instalar medaka
 conda install -c conda-forge -c bioconda medaka
 
+# Anotaciòn: Prokka
+## Instalar prokka
+conda install bioconda::prokka
 ```
 # 2. Porechop_abi
 ```r
@@ -117,5 +120,26 @@ do
     echo "barcode${i} evaluado correctamente."
 done
 
+# Anotaciòn: Prokka
+mkdir -p Prokka
+
+for i in 32 34 35 36 37 38 39
+do
+    echo "Anotando barcode${i}..."
+
+    prokka \
+        --outdir Prokka/barcode${i}_prokka \
+        --prefix barcode${i} \
+        --kingdom Bacteria \
+        --cpus 20 \
+        medaka/barcode${i}_medaka/consensus.fasta
+
+    if [ $? -ne 0 ]; then
+        echo "ERROR: barcode${i}"
+        break
+    fi
+
+    echo "barcode${i} anotado correctamente."
+done
 
 ```
