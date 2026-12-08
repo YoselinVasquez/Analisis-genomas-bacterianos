@@ -75,16 +75,25 @@ done
 
 
 # Generar secuencias consenso: medaka
-mkdir -p consensos
+mkdir -p medaka
 
 for i in 32 34 35 36 37 38 39
 do
+    echo "Procesando barcode${i}..."
+
     medaka_consensus \
         -i filtrado/barcode${i}_filtrado.fastq.gz \
         -d ensamblajes/barcode${i}_flye/assembly.fasta \
-        -o consensos/barcode${i}_medaka \
-        -t 35 \
-        -m MODELO_MEDAKA
+        -o medaka/barcode${i}_medaka \
+        -t 20 \
+        -m r1041_e82_400bps_sup_v5.0.0
+
+    if [ $? -ne 0 ]; then
+        echo "ERROR: barcode${i}"
+        break
+    fi
+
+    echo "barcode${i} terminado correctamente."
 done
 
 
