@@ -20,7 +20,7 @@ conda install -c conda-forge -c bioconda flye
 
 # Requerimientos de MEDAKA (Pyabpoa, bcftools, samtools (v1.11), minimap2)
 ## Instalación
-pip install pyabpoa
+conda install bioconda::medaka
 
 
 # Pulido final de la secuancia con medaka
