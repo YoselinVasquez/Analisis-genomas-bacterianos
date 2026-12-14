@@ -18,11 +18,6 @@ conda install -c conda-forge -c bioconda nanofilt
 ## Insatalar Flye
 conda install -c conda-forge -c bioconda flye
 
-# Requerimientos de MEDAKA (Pyabpoa, bcftools, samtools (v1.11), minimap2)
-## Instalación
-conda install bioconda::medaka
-
-
 # Pulido final de la secuancia con medaka
 ## Instalar medaka
 conda install -c conda-forge -c bioconda medaka
